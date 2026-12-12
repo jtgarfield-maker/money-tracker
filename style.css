@@ -90,6 +90,10 @@ h1, h2, .headline, .big { font-family: var(--display); }
 .big { font-size: 34px; font-weight: 800; margin: 0 0 10px; letter-spacing: -0.02em; }
 .big .of { font-size: 17px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
 .fine { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+.goal { display: grid; grid-template-columns: 34% 1fr; gap: 18px; align-items: center; }
+.coin-jar { display: block; width: 100%; height: auto; }
+.goal .big { margin-bottom: 2px; }
+.goal .muted { margin-bottom: 4px; }
 .card { background: var(--surface); border-radius: 18px; padding: 4px 14px; border: 2px solid var(--ink); }
 
 .sw { display: inline-block; width: 12px; height: 12px; border-radius: 4px; border: 1.5px solid var(--ink); flex: none; }
@@ -129,10 +133,11 @@ h1, h2, .headline, .big { font-family: var(--display); }
 /* add button: a coin */
 .fab {
   position: fixed; bottom: max(24px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
-  width: 66px; height: 66px; border-radius: 50%; border: 3px solid var(--pig-ink);
-  background: #FFD43B; color: var(--pig-ink); display: grid; place-items: center;
-  box-shadow: 0 5px 0 var(--pig-ink);
+  width: 72px; height: 72px; border-radius: 50%; border: 0; padding: 0;
+  background: #D9A21B; display: block;
+  box-shadow: 0 5px 0 var(--pig-ink), 0 10px 18px rgba(0,0,0,.18);
 }
+.fab svg { display: block; }
 .fab:active { transform: translateX(-50%) translateY(4px); box-shadow: 0 1px 0 var(--pig-ink); }
 
 /* bottom sheet */

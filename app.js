@@ -137,52 +137,87 @@ function catColor(p, name) {
 }
 
 /* ---------- the pig ---------- */
-// mood: great | ok | worried | broke | asleep
+// Front-on piggy bank. mood: great | ok | worried | broke | asleep
+// The richer the month, the chubbier the pig.
 function pigSVG(mood, label = '') {
-  const eyes = {
-    great: '<path d="M160 90q9-11 18 0" fill="none" stroke="var(--pig-ink)" stroke-width="5" stroke-linecap="round"/>',
-    ok: '<circle cx="169" cy="88" r="7" fill="var(--pig-ink)"/><circle cx="171" cy="85" r="2.4" fill="#fff"/>',
-    worried: '<circle cx="169" cy="90" r="6.5" fill="var(--pig-ink)"/><circle cx="171" cy="87" r="2.2" fill="#fff"/><path d="M158 74l20 6" stroke="var(--pig-ink)" stroke-width="4.5" stroke-linecap="round"/>',
-    broke: '<path d="M160 86q9 9 18 0" fill="none" stroke="var(--pig-ink)" stroke-width="5" stroke-linecap="round"/><path d="M158 74l20-4" stroke="var(--pig-ink)" stroke-width="4.5" stroke-linecap="round"/>',
-    asleep: '<path d="M160 90q9 6 18 0" fill="none" stroke="var(--pig-ink)" stroke-width="5" stroke-linecap="round"/>',
-  }[mood];
-  const mouth = {
-    great: '<path d="M176 142q14 14 28 0" fill="#fff" stroke="var(--pig-ink)" stroke-width="4.5" stroke-linejoin="round"/>',
-    ok: '<path d="M180 143q10 8 20 0" fill="none" stroke="var(--pig-ink)" stroke-width="4.5" stroke-linecap="round"/>',
-    worried: '<path d="M178 146q5-5 10 0t10 0" fill="none" stroke="var(--pig-ink)" stroke-width="4.5" stroke-linecap="round"/>',
-    broke: '<path d="M180 150q10-9 20 0" fill="none" stroke="var(--pig-ink)" stroke-width="4.5" stroke-linecap="round"/>',
-    asleep: '<ellipse cx="190" cy="145" rx="5" ry="4" fill="var(--pig-ink)"/>',
+  const S = 'var(--pig-ink)';
+  const rx = { great: 94, ok: 86, worried: 78, broke: 76, asleep: 86 }[mood];
+  const eye = (x, kind) => ({
+    happy: `<path d="M${x - 10} ${104}q10-12 20 0" fill="none" stroke="${S}" stroke-width="5" stroke-linecap="round"/>`,
+    open: `<circle cx="${x}" cy="102" r="8" fill="${S}"/><circle cx="${x + 2.5}" cy="98.5" r="2.8" fill="#fff"/>`,
+    sad: `<path d="M${x - 10} 100q10 10 20 0" fill="none" stroke="${S}" stroke-width="5" stroke-linecap="round"/>`,
+    shut: `<path d="M${x - 10} 103q10 6 20 0" fill="none" stroke="${S}" stroke-width="5" stroke-linecap="round"/>`,
+  })[kind];
+  const face = {
+    great: eye(92, 'happy') + eye(148, 'happy') +
+      '<path d="M104 160q16 16 32 0z" fill="#fff" stroke="' + S + '" stroke-width="4.5" stroke-linejoin="round"/>',
+    ok: eye(92, 'open') + eye(148, 'open') +
+      '<path d="M108 161q12 9 24 0" fill="none" stroke="' + S + '" stroke-width="4.5" stroke-linecap="round"/>',
+    worried: eye(92, 'open') + eye(148, 'open') +
+      `<path d="M80 84l20 6M160 84l-20 6" stroke="${S}" stroke-width="4.5" stroke-linecap="round"/>` +
+      '<path d="M106 164q7-6 14 0t14 0" fill="none" stroke="' + S + '" stroke-width="4.5" stroke-linecap="round"/>',
+    broke: eye(92, 'sad') + eye(148, 'sad') +
+      `<path d="M80 86l20-5M160 86l-20-5" stroke="${S}" stroke-width="4.5" stroke-linecap="round"/>` +
+      '<path d="M108 168q12-11 24 0" fill="none" stroke="' + S + '" stroke-width="4.5" stroke-linecap="round"/>',
+    asleep: eye(92, 'shut') + eye(148, 'shut') +
+      `<ellipse cx="120" cy="164" rx="6" ry="5" fill="${S}"/>`,
   }[mood];
   const extras = {
-    great: `<g class="coins"><circle cx="112" cy="22" r="11" fill="#FFD43B" stroke="var(--pig-ink)" stroke-width="3.5"/>
-      <circle cx="136" cy="12" r="11" fill="#FFD43B" stroke="var(--pig-ink)" stroke-width="3.5"/>
-      <path d="M78 30l4-10 4 10 10 4-10 4-4 10-4-10-10-4z M168 26l3-7 3 7 7 3-7 3-3 7-3-7-7-3z" fill="#FFD43B"/></g>`,
+    great: `<g class="coins"><circle cx="108" cy="22" r="12" fill="#FFD43B" stroke="${S}" stroke-width="3.5"/>
+      <circle cx="134" cy="10" r="12" fill="#FFD43B" stroke="${S}" stroke-width="3.5"/>
+      <path d="M62 30l4-10 4 10 10 4-10 4-4 10-4-10-10-4z M178 22l3-7 3 7 7 3-7 3-3 7-3-7-7-3z" fill="#FFD43B"/></g>`,
     ok: '',
-    worried: '<path class="sweat" d="M196 52c6 10 9 15 9 19a9 9 0 0 1-18 0c0-4 3-9 9-19z" fill="#6EC3F4" stroke="var(--pig-ink)" stroke-width="3"/>',
-    broke: `<path d="M118 46l-8 22 14 14-12 20 10 18" fill="none" stroke="var(--pig-ink)" stroke-width="4" stroke-linejoin="round"/>
-      <g transform="rotate(-24 78 108)"><rect x="56" y="98" width="46" height="20" rx="8" fill="#F5D3A4" stroke="var(--pig-ink)" stroke-width="3"/>
-      <circle cx="73" cy="108" r="2" fill="var(--pig-ink)"/><circle cx="85" cy="108" r="2" fill="var(--pig-ink)"/></g>
-      <path d="M164 100c3 6 5 9 5 11a5 5 0 0 1-10 0c0-2 2-5 5-11z" fill="#6EC3F4"/>`,
-    asleep: '<text x="196" y="56" font-family="var(--display)" font-weight="800" font-size="22" fill="var(--pig-ink)">z</text><text x="212" y="36" font-family="var(--display)" font-weight="800" font-size="30" fill="var(--pig-ink)">Z</text>',
+    worried: `<path class="sweat" d="M188 52c6 10 9 15 9 19a9 9 0 0 1-18 0c0-4 3-9 9-19z" fill="#6EC3F4" stroke="${S}" stroke-width="3"/>`,
+    broke: `<path d="M74 60l12 20-10 14 14 16" fill="none" stroke="${S}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+      <g transform="rotate(-20 168 140)"><rect x="146" y="130" width="44" height="19" rx="8" fill="#F5D3A4" stroke="${S}" stroke-width="3"/>
+      <circle cx="162" cy="139.5" r="2" fill="${S}"/><circle cx="174" cy="139.5" r="2" fill="${S}"/></g>
+      <path d="M88 112c3 6 5 9 5 11a5 5 0 0 1-10 0c0-2 2-5 5-11z" fill="#6EC3F4"/>`,
+    asleep: `<text x="176" y="50" font-family="var(--display)" font-weight="800" font-size="22" fill="${S}">z</text>
+      <text x="192" y="30" font-family="var(--display)" font-weight="800" font-size="30" fill="${S}">Z</text>`,
   }[mood];
-  return `<svg class="pig mood-${mood}" viewBox="0 0 240 200" role="img" aria-label="${esc(label)}">
-    <ellipse cx="122" cy="190" rx="84" ry="7" fill="var(--pig-ink)" opacity=".12"/>
+  return `<svg class="pig mood-${mood}" viewBox="0 0 240 220" role="img" aria-label="${esc(label)}">
+    <ellipse cx="120" cy="210" rx="${rx - 14}" ry="7" fill="${S}" opacity=".12"/>
     <g class="pig-body">
-      <path d="M36 104c-20-4-22 18-8 16 10-1 6-15-4-11" fill="none" stroke="var(--pig-ink)" stroke-width="5" stroke-linecap="round"/>
-      <rect x="66" y="146" width="24" height="38" rx="9" fill="var(--dark)" stroke="var(--pig-ink)" stroke-width="4"/>
-      <rect x="148" y="146" width="24" height="38" rx="9" fill="var(--dark)" stroke="var(--pig-ink)" stroke-width="4"/>
-      <path d="M142 54l8-30 18 26z" fill="var(--dark)" stroke="var(--pig-ink)" stroke-width="4" stroke-linejoin="round"/>
-      <ellipse cx="120" cy="110" rx="88" ry="64" fill="var(--body)" stroke="var(--pig-ink)" stroke-width="4"/>
-      <rect x="88" y="152" width="24" height="34" rx="9" fill="var(--body)" stroke="var(--pig-ink)" stroke-width="4"/>
-      <rect x="126" y="152" width="24" height="34" rx="9" fill="var(--body)" stroke="var(--pig-ink)" stroke-width="4"/>
-      <path d="M164 56l16-30 8 34z" fill="var(--body)" stroke="var(--pig-ink)" stroke-width="4" stroke-linejoin="round"/>
-      <rect x="96" y="48" width="44" height="9" rx="4.5" fill="var(--pig-ink)"/>
-      <path d="M58 82q10-22 32-30" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".55"/>
-      <ellipse cx="208" cy="114" rx="22" ry="25" fill="var(--dark)" stroke="var(--pig-ink)" stroke-width="4"/>
-      <ellipse cx="201" cy="114" rx="3.5" ry="6" fill="var(--pig-ink)"/><ellipse cx="215" cy="114" rx="3.5" ry="6" fill="var(--pig-ink)"/>
-      <ellipse cx="166" cy="122" rx="10" ry="6" fill="var(--dark)" opacity=".7"/>
-      ${eyes}${mouth}${extras}
+      <path d="M${120 + rx - 6} 126c22-4 24 18 10 18-10 0-8-14 2-12" fill="none" stroke="${S}" stroke-width="5" stroke-linecap="round"/>
+      <rect x="${120 - rx * .62}" y="168" width="26" height="34" rx="10" fill="var(--dark)" stroke="${S}" stroke-width="4"/>
+      <rect x="${120 + rx * .62 - 26}" y="168" width="26" height="34" rx="10" fill="var(--dark)" stroke="${S}" stroke-width="4"/>
+      <ellipse cx="120" cy="116" rx="${rx}" ry="80" fill="var(--body)" stroke="${S}" stroke-width="4"/>
+      <rect x="86" y="176" width="26" height="30" rx="10" fill="var(--body)" stroke="${S}" stroke-width="4"/>
+      <rect x="128" y="176" width="26" height="30" rx="10" fill="var(--body)" stroke="${S}" stroke-width="4"/>
+      <path d="M66 56Q52 18 96 38" fill="var(--body)" stroke="${S}" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M174 56Q188 18 144 38" fill="var(--body)" stroke="${S}" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M72 50Q66 30 88 40" fill="var(--dark)"/><path d="M168 50Q174 30 152 40" fill="var(--dark)"/>
+      <rect x="100" y="40" width="40" height="9" rx="4.5" fill="${S}"/>
+      <path d="M${120 - rx + 22} 98q6-28 34-44" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".5"/>
+      <ellipse cx="74" cy="134" rx="12" ry="7" fill="var(--dark)" opacity=".75"/>
+      <ellipse cx="166" cy="134" rx="12" ry="7" fill="var(--dark)" opacity=".75"/>
+      <ellipse cx="120" cy="132" rx="30" ry="21" fill="var(--dark)" stroke="${S}" stroke-width="4"/>
+      <ellipse cx="110" cy="132" rx="4" ry="7" fill="${S}"/><ellipse cx="130" cy="132" rx="4" ry="7" fill="${S}"/>
+      ${face}${extras}
     </g></svg>`;
+}
+
+/* ---------- coin jar (savings goal) ---------- */
+// Up to 24 coins stack in the jar as the goal fills.
+function coinJarSVG(frac, label) {
+  const S = 'var(--pig-ink)';
+  const n = Math.round(Math.max(0, Math.min(1, frac)) * 24);
+  let coins = '';
+  for (let i = 0; i < n; i++) {
+    const row = Math.floor(i / 4), col = i % 4;
+    const x = 50 + col * 32 + (row % 2 ? 14 : 0);
+    const y = 214 - row * 24;
+    coins += `<g><ellipse cx="${x}" cy="${y + 4}" rx="17" ry="8" fill="#D9A21B" stroke="${S}" stroke-width="2.5"/>
+      <ellipse cx="${x}" cy="${y}" rx="17" ry="8" fill="#FFD43B" stroke="${S}" stroke-width="2.5"/></g>`;
+  }
+  const body = 'M50 40H150Q160 40 160 52V58Q180 66 180 92V210Q180 240 150 240H50Q20 240 20 210V92Q20 66 40 58V52Q40 40 50 40Z';
+  return `<svg class="coin-jar" viewBox="0 0 200 250" role="img" aria-label="${esc(label)}">
+    <defs><clipPath id="cj"><path d="${body}"/></clipPath></defs>
+    <path d="${body}" fill="var(--surface)" opacity=".7"/>
+    <g clip-path="url(#cj)">${coins}</g>
+    <path d="M36 104V196" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".6"/>
+    <path d="${body}" fill="none" stroke="${S}" stroke-width="4"/>
+    <rect x="44" y="6" width="112" height="30" rx="8" fill="var(--dark)" stroke="${S}" stroke-width="4"/></svg>`;
 }
 
 function moodFor(t, count) {
@@ -198,6 +233,7 @@ function moodFor(t, count) {
 /* ---------- render ---------- */
 function render() {
   applyTheme();
+  document.getElementById('coinSym').textContent = currencySymbol();
   const p = profile();
   const pages = state.profiles.map(x =>
     `<button role="tab" aria-selected="${x.id === p.id}" data-pid="${x.id}">${esc(x.name)}</button>`).join('');
@@ -286,13 +322,17 @@ function overview(p, list, t) {
   if (p.goal > 0) {
     const saved = Math.max(0, allNet), frac = Math.min(1, saved / p.goal);
     html += `<section class="block"><h2>Savings goal</h2>
-      <p class="big num">${money(saved)} <span class="of">of ${money(p.goal)}</span></p>
-      <div class="meter tall"><div class="meter-fill" style="width:${frac * 100}%"></div></div>
-      <p class="muted" style="margin-top:8px">Everything you've kept on this page counts. <button class="link" data-goal>Change goal</button></p></section>`;
+      <div class="goal">
+        ${coinJarSVG(frac, `Saved ${Math.round(frac * 100)}% of your goal`)}
+        <div><p class="big num">${Math.round(frac * 100)}%</p>
+        <p class="muted"><strong class="num">${money(saved)}</strong> saved of ${money(p.goal)}. Everything you've kept on this page counts.</p>
+        <button class="link" data-goal>Change goal</button></div>
+      </div></section>`;
   } else {
     html += `<section class="block"><h2>Savings goal</h2>
-      <p class="muted">Pick something to save up for and watch your pig get closer to it.</p>
-      <button class="link" data-goal>Set a goal</button></section>`;
+      <div class="goal">${coinJarSVG(0, 'Empty savings jar')}
+        <div><p class="muted">Pick something to save up for and this jar fills with coins as you get closer.</p>
+        <button class="link" data-goal>Set a goal</button></div></div></section>`;
   }
   html += `<section class="block"><h2>Latest</h2><div class="card">${entryList(p, list, 5)}</div></section>`;
   return html;
