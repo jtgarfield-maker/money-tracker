@@ -637,7 +637,17 @@ document.getElementById('hintImport').onclick = importSheet;
 document.getElementById('hintDismiss').onclick = () => { state.hintDismissed = true; save(); render(); };
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js');
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update());
+  // When a new version takes over, reload once so the screen shows it straight away.
+  let reloaded = false;
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloaded) { reloaded = true; location.reload(); }
+  });
+  // Home-screen apps often stay open in the background: check for updates when brought back.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then(r => r && r.update());
+  });
 }
 
 render();
