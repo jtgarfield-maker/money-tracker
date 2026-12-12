@@ -50,10 +50,10 @@ const ui = { tab: 'overview', month: monthKey(new Date()) };
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && s.profiles && s.profiles.length) return s;
+    if (s && s.profiles && s.profiles.length) return { character: 'pig', preset: 'mint', ...s };
   } catch (e) { /* fall through to a fresh start */ }
   const p = newProfile('Personal', 'personal');
-  return { currency: guessCurrency(), profiles: [p], active: p.id, entries: [], hintDismissed: false };
+  return { currency: guessCurrency(), profiles: [p], active: p.id, entries: [], hintDismissed: false, character: 'pig', preset: 'mint' };
 }
 function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
 
@@ -104,53 +104,100 @@ function toast(msg) {
   setTimeout(() => t.remove(), 2200);
 }
 
-/* ---------- jars ---------- */
-const CAT_COLORS = ['#3B5BA5', '#E07A3F', '#3FA796', '#7D5BA6', '#E86A92', '#D64545', '#7FB2E5', '#B58A5A', '#5C8A3A', '#C2549B'];
-const KEPT = '#FFD84D';
-const INCOME = '#F4B400';
+/* ---------- characters and their colour presets ---------- */
+// Each character brings its own presets. Add a new character by adding an entry here
+// with a draw function and its presets.
+const CHARACTERS = {
+  pig: {
+    name: 'Piggy bank',
+    presets: {
+      mint:    { name: 'Mint',      bg: '#E4F4EC', surface: '#FFFFFF', ink: '#173328', muted: '#557063', line: '#C3DED0', accent: '#1FAF7A', accentInk: '#FFFFFF', body: '#FFA3BC', dark: '#F07C9C' },
+      candy:   { name: 'Candy',     bg: '#FFE9F0', surface: '#FFFFFF', ink: '#3A1830', muted: '#7A5670', line: '#F3C9D8', accent: '#7B4BFF', accentInk: '#FFFFFF', body: '#FF9EBB', dark: '#E8709A' },
+      gold:    { name: 'Gold',      bg: '#FFF3CF', surface: '#FFFFFF', ink: '#2E2408', muted: '#6E6038', line: '#EEDDA6', accent: '#E8590C', accentInk: '#FFFFFF', body: '#F6C445', dark: '#D9A21B' },
+      night:   { name: 'Night',     bg: '#1D1B30', surface: '#2B2944', ink: '#F5F2FF', muted: '#ABA6C8', line: '#3E3B5E', accent: '#FFB84D', accentInk: '#1D1B30', body: '#FF9EBB', dark: '#E8709A' },
+    },
+    draw: pigSVG,
+  },
+};
+const charOf = () => CHARACTERS[state.character] || CHARACTERS.pig;
+function applyTheme() {
+  const c = charOf();
+  const t = c.presets[state.preset] || Object.values(c.presets)[0];
+  const r = document.documentElement.style;
+  for (const [k, v] of Object.entries(t)) if (k !== 'name') r.setProperty('--' + k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), v);
+  document.querySelector('meta[name=theme-color]').content = t.bg;
+}
+
+const CAT_COLORS = ['#3B5BA5', '#E07A3F', '#3FA796', '#7D5BA6', '#E86A92', '#D64545', '#5FA8E8', '#B58A5A', '#5C8A3A', '#C2549B'];
+const INCOME = '#2F9E62';
 function catColor(p, name) {
   if (name === 'Other') return '#9AA5B1';
   const i = p.spend.findIndex(c => c.n === name);
   return CAT_COLORS[(i < 0 ? name.length : i) % CAT_COLORS.length];
 }
 
-const JAR_BODY = 'M50 40H150Q160 40 160 52V58Q180 66 180 92V210Q180 240 150 240H50Q20 240 20 210V92Q20 66 40 58V52Q40 40 50 40Z';
-const FILL_TOP = 72, FILL_BOTTOM = 240, FILL_H = FILL_BOTTOM - FILL_TOP;
-let jarSeq = 0;
+/* ---------- the pig ---------- */
+// mood: great | ok | worried | broke | asleep
+function pigSVG(mood, label = '') {
+  const eyes = {
+    great: '<path d="M160 90q9-11 18 0" fill="none" stroke="var(--pig-ink)" stroke-width="5" stroke-linecap="round"/>',
+    ok: '<circle cx="169" cy="88" r="7" fill="var(--pig-ink)"/><circle cx="171" cy="85" r="2.4" fill="#fff"/>',
+    worried: '<circle cx="169" cy="90" r="6.5" fill="var(--pig-ink)"/><circle cx="171" cy="87" r="2.2" fill="#fff"/><path d="M158 74l20 6" stroke="var(--pig-ink)" stroke-width="4.5" stroke-linecap="round"/>',
+    broke: '<path d="M160 86q9 9 18 0" fill="none" stroke="var(--pig-ink)" stroke-width="5" stroke-linecap="round"/><path d="M158 74l20-4" stroke="var(--pig-ink)" stroke-width="4.5" stroke-linecap="round"/>',
+    asleep: '<path d="M160 90q9 6 18 0" fill="none" stroke="var(--pig-ink)" stroke-width="5" stroke-linecap="round"/>',
+  }[mood];
+  const mouth = {
+    great: '<path d="M176 142q14 14 28 0" fill="#fff" stroke="var(--pig-ink)" stroke-width="4.5" stroke-linejoin="round"/>',
+    ok: '<path d="M180 143q10 8 20 0" fill="none" stroke="var(--pig-ink)" stroke-width="4.5" stroke-linecap="round"/>',
+    worried: '<path d="M178 146q5-5 10 0t10 0" fill="none" stroke="var(--pig-ink)" stroke-width="4.5" stroke-linecap="round"/>',
+    broke: '<path d="M180 150q10-9 20 0" fill="none" stroke="var(--pig-ink)" stroke-width="4.5" stroke-linecap="round"/>',
+    asleep: '<ellipse cx="190" cy="145" rx="5" ry="4" fill="var(--pig-ink)"/>',
+  }[mood];
+  const extras = {
+    great: `<g class="coins"><circle cx="112" cy="22" r="11" fill="#FFD43B" stroke="var(--pig-ink)" stroke-width="3.5"/>
+      <circle cx="136" cy="12" r="11" fill="#FFD43B" stroke="var(--pig-ink)" stroke-width="3.5"/>
+      <path d="M78 30l4-10 4 10 10 4-10 4-4 10-4-10-10-4z M168 26l3-7 3 7 7 3-7 3-3 7-3-7-7-3z" fill="#FFD43B"/></g>`,
+    ok: '',
+    worried: '<path class="sweat" d="M196 52c6 10 9 15 9 19a9 9 0 0 1-18 0c0-4 3-9 9-19z" fill="#6EC3F4" stroke="var(--pig-ink)" stroke-width="3"/>',
+    broke: `<path d="M118 46l-8 22 14 14-12 20 10 18" fill="none" stroke="var(--pig-ink)" stroke-width="4" stroke-linejoin="round"/>
+      <g transform="rotate(-24 78 108)"><rect x="56" y="98" width="46" height="20" rx="8" fill="#F5D3A4" stroke="var(--pig-ink)" stroke-width="3"/>
+      <circle cx="73" cy="108" r="2" fill="var(--pig-ink)"/><circle cx="85" cy="108" r="2" fill="var(--pig-ink)"/></g>
+      <path d="M164 100c3 6 5 9 5 11a5 5 0 0 1-10 0c0-2 2-5 5-11z" fill="#6EC3F4"/>`,
+    asleep: '<text x="196" y="56" font-family="var(--display)" font-weight="800" font-size="22" fill="var(--pig-ink)">z</text><text x="212" y="36" font-family="var(--display)" font-weight="800" font-size="30" fill="var(--pig-ink)">Z</text>',
+  }[mood];
+  return `<svg class="pig mood-${mood}" viewBox="0 0 240 200" role="img" aria-label="${esc(label)}">
+    <ellipse cx="122" cy="190" rx="84" ry="7" fill="var(--pig-ink)" opacity=".12"/>
+    <g class="pig-body">
+      <path d="M36 104c-20-4-22 18-8 16 10-1 6-15-4-11" fill="none" stroke="var(--pig-ink)" stroke-width="5" stroke-linecap="round"/>
+      <rect x="66" y="146" width="24" height="38" rx="9" fill="var(--dark)" stroke="var(--pig-ink)" stroke-width="4"/>
+      <rect x="148" y="146" width="24" height="38" rx="9" fill="var(--dark)" stroke="var(--pig-ink)" stroke-width="4"/>
+      <path d="M142 54l8-30 18 26z" fill="var(--dark)" stroke="var(--pig-ink)" stroke-width="4" stroke-linejoin="round"/>
+      <ellipse cx="120" cy="110" rx="88" ry="64" fill="var(--body)" stroke="var(--pig-ink)" stroke-width="4"/>
+      <rect x="88" y="152" width="24" height="34" rx="9" fill="var(--body)" stroke="var(--pig-ink)" stroke-width="4"/>
+      <rect x="126" y="152" width="24" height="34" rx="9" fill="var(--body)" stroke="var(--pig-ink)" stroke-width="4"/>
+      <path d="M164 56l16-30 8 34z" fill="var(--body)" stroke="var(--pig-ink)" stroke-width="4" stroke-linejoin="round"/>
+      <rect x="96" y="48" width="44" height="9" rx="4.5" fill="var(--pig-ink)"/>
+      <path d="M58 82q10-22 32-30" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".55"/>
+      <ellipse cx="208" cy="114" rx="22" ry="25" fill="var(--dark)" stroke="var(--pig-ink)" stroke-width="4"/>
+      <ellipse cx="201" cy="114" rx="3.5" ry="6" fill="var(--pig-ink)"/><ellipse cx="215" cy="114" rx="3.5" ry="6" fill="var(--pig-ink)"/>
+      <ellipse cx="166" cy="122" rx="10" ry="6" fill="var(--dark)" opacity=".7"/>
+      ${eyes}${mouth}${extras}
+    </g></svg>`;
+}
 
-// layers: [{v, color}] bottom first. capacity: value of a full jar.
-function jarSVG({ layers, capacity, over = false, target = null, animate = false, label = '' }) {
-  const id = 'jar' + (++jarSeq);
-  let y = FILL_BOTTOM, rects = '', delay = 0;
-  const total = layers.reduce((a, l) => a + l.v, 0);
-  const scale = capacity > 0 ? FILL_H / Math.max(capacity, total) : 0;
-  layers.forEach((l, i) => {
-    const h = l.v * scale;
-    if (h <= 0) return;
-    y -= h;
-    const top = i === layers.length - 1;
-    const anim = animate ? ` class="pour" style="animation-delay:${delay}ms"` : '';
-    rects += `<g${anim}><rect x="0" y="${y.toFixed(1)}" width="200" height="${(h + 1).toFixed(1)}" fill="${l.color}"/>` +
-      (top ? `<path d="M0 ${y.toFixed(1)}q25 -5 50 0t50 0t50 0t50 0v6H0z" fill="${l.color}"/>` : '') + '</g>';
-    delay += 90;
-  });
-  const tline = target != null
-    ? `<line x1="14" x2="186" y1="${FILL_BOTTOM - FILL_H * target}" y2="${FILL_BOTTOM - FILL_H * target}" stroke="#1B2A3A" stroke-width="3" stroke-dasharray="8 6"/>` : '';
-  const drips = over ? `<path class="drip" d="M162 44c10 4 14 14 14 26 0 8-4 12-8 12s-8-4-8-12c0-8 2-16 2-26z" fill="#D64545"/>
-    <path class="drip" d="M38 44c-8 6-10 14-10 22 0 6 3 9 6 9s6-3 6-9c0-6-1-14-2-22z" fill="#D64545" style="animation-delay:.4s"/>` : '';
-  return `<svg class="jar${over ? ' over' : ''}" viewBox="0 0 200 250" role="img" aria-label="${esc(label)}">
-    <defs><clipPath id="${id}"><path d="${JAR_BODY}"/></clipPath></defs>
-    <path d="${JAR_BODY}" fill="rgba(255,255,255,.55)"/>
-    <g clip-path="url(#${id})">${rects}${tline}</g>
-    <path d="M36 104V196" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".55"/>
-    <path d="${JAR_BODY}" fill="none" stroke="${over ? '#D64545' : '#1B2A3A'}" stroke-width="4"/>
-    <rect x="44" y="6" width="112" height="30" rx="8" fill="#C9A45C" stroke="#1B2A3A" stroke-width="4"/>
-    <path d="M60 14V28M76 14V28M92 14V28M108 14V28M124 14V28M140 14V28" stroke="#1B2A3A" stroke-width="2" opacity=".35"/>
-    ${drips}</svg>`;
+function moodFor(t, count) {
+  if (!count) return 'asleep';
+  if (t.net < 0) return 'broke';
+  if (!t.inc) return 'worried';
+  const keptShare = t.net / t.inc;
+  if (keptShare >= .2) return 'great';
+  if (keptShare >= .05) return 'ok';
+  return 'worried';
 }
 
 /* ---------- render ---------- */
 function render() {
+  applyTheme();
   const p = profile();
   const pages = state.profiles.map(x =>
     `<button role="tab" aria-selected="${x.id === p.id}" data-pid="${x.id}">${esc(x.name)}</button>`).join('');
@@ -163,10 +210,7 @@ function render() {
   const list = entriesFor(p.id, ui.month);
   const t = totals(list);
   const prev = totals(entriesFor(p.id, shiftMonth(ui.month, -1)));
-  const key = p.id + ui.month + list.length;
-  const animate = ui.lastJar !== key && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  ui.lastJar = key;
-  renderHero(p, list, t, prev, animate);
+  renderHero(list, t, prev);
 
   const typed = state.entries.filter(e => e.pid === p.id && !e.imported).length;
   document.getElementById('importHint').hidden = state.hintDismissed || typed < 3;
@@ -176,39 +220,32 @@ function render() {
   view.innerHTML = ui.tab === 'overview' ? overview(p, list, t) : typeView(p, list, ui.tab);
 }
 
-function renderHero(p, list, t, prev, animate) {
-  const hero = document.getElementById('hero');
-  const spend = byCategory(list.filter(e => e.type === 'out')).reverse(); // biggest settles at the bottom
-  const bottomFirst = spend.slice().reverse();
-  const down = t.net < 0;
-  hero.classList.toggle('down', down);
+const MOOD_WORDS = {
+  great: 'Feeling rich', ok: 'Doing fine', worried: 'Getting a bit thin', broke: 'Cracked', asleep: 'Fast asleep',
+};
 
+function renderHero(list, t, prev) {
+  const hero = document.getElementById('hero');
+  const mood = moodFor(t, list.length);
   let headline, sub;
   const last = monthName(shiftMonth(ui.month, -1), { month: 'long' });
   const vsLast = (prev.inc || prev.out) && list.length
     ? (t.net === prev.net ? ` Same as ${last}.` : ` ${money(Math.abs(t.net - prev.net))} ${t.net > prev.net ? 'better' : 'worse'} than ${last}.`) : '';
-  if (!list.length) { headline = 'Your jar is empty'; sub = 'Add the money that comes in, then what goes out, and watch it fill.'; }
-  else if (!t.inc) { headline = `${money(t.out)} out`; sub = 'Nothing has come in yet this month, so the jar has nothing to hold.'; }
-  else if (down) { headline = `${money(-t.net)} over`; sub = `You spent more than the ${money(t.inc)} that came in.${vsLast}`; }
+  if (!list.length) { headline = 'Nothing in yet'; sub = 'Feed your pig: add the money that comes in, then what goes out.'; }
+  else if (!t.inc) { headline = `${money(t.out)} out`; sub = 'Nothing has come in yet this month.'; }
+  else if (t.net < 0) { headline = `${money(-t.net)} over`; sub = `You spent more than the ${money(t.inc)} that came in.${vsLast}`; }
   else { headline = `You kept ${money(t.net)}`; sub = `of the ${money(t.inc)} that came in.${vsLast}`; }
 
-  const layers = bottomFirst.map(([n, v]) => ({ v, color: catColor(p, n) }));
-  if (t.net > 0) layers.push({ v: t.net, color: KEPT });
-  const legend = [];
-  if (t.net > 0) legend.push(`<li class="kept"><span class="sw" style="background:${KEPT}"></span><span class="nm">Kept</span><span class="num">${money(t.net)}</span></li>`);
-  for (const [n, v] of spend) legend.push(
-    `<li><span class="sw" style="background:${catColor(p, n)}"></span><span class="nm">${esc(n)}</span><span class="num">${money(v)}</span></li>`);
-
+  hero.className = 'hero mood-' + mood;
   hero.innerHTML = `
+    <div class="pig-stage">${charOf().draw(mood, `${MOOD_WORDS[mood]}. Money in ${money(t.inc)}, money out ${money(t.out)}`)}
+      <span class="mood-tag">${MOOD_WORDS[mood]}</span></div>
     <h2 class="headline num">${headline}</h2>
     <p class="hero-sub">${sub}</p>
-    <div class="shelf-row">
-      <div class="hero-jar">${jarSVG({ layers, capacity: Math.max(t.inc, t.out), over: down, animate,
-        label: `Money in ${money(t.inc)}, money out ${money(t.out)}` })}</div>
-      ${legend.length ? `<ul class="jar-legend">${legend.join('')}</ul>` : ''}
-    </div>
-    <div class="shelf"></div>
-    <div class="inout num"><span>In <strong>${money(t.inc)}</strong></span><span>Out <strong>${money(t.out)}</strong></span></div>`;
+    <div class="inout num">
+      <div><span>Money in</span><strong>${money(t.inc)}</strong></div>
+      <div><span>Money out</span><strong>${money(t.out)}</strong></div>
+    </div>`;
 }
 
 function barList(rows, colorOf) {
@@ -230,65 +267,62 @@ function entryList(p, list, limit) {
     </button></li>`).join('')}</ul>`;
 }
 
-// A row of small jars on one shelf, with their labels underneath.
-// jars: [{name, fill (0-1, can go over), target, color, line1, line2, bad, spill}]
-function shelfOfJars(jars) {
-  return `<div class="jars3">${jars.map(j => `<div class="mini">${jarSVG({
-      layers: [{ v: Math.min(j.fill, 1), color: j.color }], capacity: 1, target: j.target,
-      over: !!j.spill && j.fill > 1, label: `${j.name}: ${j.line1}, ${j.line2}` })}</div>`).join('')}</div>
-    <div class="shelf"></div>
-    <div class="jars3 caps">${jars.map(j => `<p><strong>${j.name}</strong>
-      <span class="num${j.bad ? ' bad' : ''}">${j.line1}</span><span class="num">${j.line2}</span></p>`).join('')}</div>`;
+// One row of the split: label, how full against the aim, and the numbers.
+function splitRow({ name, actual, target, bad, note }) {
+  const pct = target ? Math.min(actual / target, 1.25) / 1.25 * 100 : 0;
+  return `<li class="split-row">
+    <div class="row"><strong>${name}</strong><span class="num${bad ? ' bad' : ''}">${money(actual)}</span></div>
+    <div class="meter"><div class="meter-fill${bad ? ' bad' : ''}" style="width:${pct}%"></div><span class="aim" style="left:${100 / 1.25}%"></span></div>
+    <div class="row small"><span>${note}</span><span class="num">aim ${money(target)}</span></div></li>`;
 }
 
 function overview(p, list, t) {
-  let html = p.kind === 'business' ? businessSplit(t) : personalSplit(p, list, t);
+  const out = list.filter(e => e.type === 'out');
+  let html = `<section class="block"><h2>Where your money goes</h2>
+    ${out.length ? barList(byCategory(out), n => catColor(p, n)) : '<p class="muted">Add some spending to see this.</p>'}</section>`;
+  html += p.kind === 'business' ? businessSplit(t) : personalSplit(p, list, t);
 
   const allNet = totals(entriesFor(p.id)).net;
   if (p.goal > 0) {
-    const frac = Math.max(0, allNet) / p.goal;
-    html += `<section class="block"><h2>Savings jar</h2>
-      <div class="goal">
-        <div class="mini">${jarSVG({ layers: [{ v: Math.min(frac, 1), color: KEPT }], capacity: 1, label: `Saved ${Math.round(frac * 100)}% of goal` })}</div>
-        <div><p class="big num">${money(Math.max(0, allNet))}</p>
-        <p class="muted">saved of your ${money(p.goal)} goal (${Math.min(100, Math.round(frac * 100))}%). Everything you've kept on this page counts.</p>
-        <button class="link" data-goal>Change goal</button></div>
-      </div><div class="shelf"></div></section>`;
+    const saved = Math.max(0, allNet), frac = Math.min(1, saved / p.goal);
+    html += `<section class="block"><h2>Savings goal</h2>
+      <p class="big num">${money(saved)} <span class="of">of ${money(p.goal)}</span></p>
+      <div class="meter tall"><div class="meter-fill" style="width:${frac * 100}%"></div></div>
+      <p class="muted" style="margin-top:8px">Everything you've kept on this page counts. <button class="link" data-goal>Change goal</button></p></section>`;
   } else {
-    html += `<section class="block"><h2>Savings jar</h2>
-      <p class="muted">Pick an amount to save up for and your leftover money will fill this jar.</p>
+    html += `<section class="block"><h2>Savings goal</h2>
+      <p class="muted">Pick something to save up for and watch your pig get closer to it.</p>
       <button class="link" data-goal>Set a goal</button></section>`;
   }
-  html += `<section class="block"><h2>Latest</h2><div class="sheet-card">${entryList(p, list, 5)}</div></section>`;
+  html += `<section class="block"><h2>Latest</h2><div class="card">${entryList(p, list, 5)}</div></section>`;
   return html;
 }
 
 function personalSplit(p, list, t) {
-  if (!t.inc) return `<section class="block"><h2>Three jars</h2>
+  if (!t.inc) return `<section class="block"><h2>How to split it</h2>
     <p class="muted">Add what came in this month and you'll see how the 50/30/20 rule would split it.</p></section>`;
   const needSet = new Set(p.spend.filter(c => c.need).map(c => c.n));
   let needs = 0, wants = 0;
   for (const e of list) if (e.type === 'out') needSet.has(e.cat) ? needs += e.amount : wants += e.amount;
   const kept = Math.max(0, t.net);
-  const T = .7; // the dashed line sits at 70% of each jar
-  const jar = (name, share, actual, color, isSavings) => {
-    const target = t.inc * share;
-    return { name, fill: (actual / target) * T, target: T, color, line1: money(actual), line2: `aim ${money(target)}`,
-      bad: isSavings ? actual < target : actual > target, spill: !isSavings };
-  };
-  return `<section class="block"><h2>Three jars</h2>
-    <p class="muted">The 50/30/20 rule splits what came in: half for needs, under a third for wants, a fifth saved. The dashed line is the aim.</p>
-    ${shelfOfJars([jar('Needs', .5, needs, '#3B5BA5', false), jar('Wants', .3, wants, '#E86A92', false), jar('Saved', .2, kept, KEPT, true)])}
+  return `<section class="block"><h2>How to split it</h2>
+    <p class="muted">The 50/30/20 rule: half of what comes in for needs, up to a third for wants, a fifth saved.</p>
+    <ul class="split card">
+      ${splitRow({ name: 'Needs', actual: needs, target: t.inc * .5, bad: needs > t.inc * .5, note: 'Rent, food, bills, travel' })}
+      ${splitRow({ name: 'Wants', actual: wants, target: t.inc * .3, bad: wants > t.inc * .3, note: 'Going out, shopping, subscriptions' })}
+      ${splitRow({ name: 'Saved', actual: kept, target: t.inc * .2, bad: kept < t.inc * .2, note: 'What you kept' })}
+    </ul>
     <p class="fine">General guidance, not personal financial advice.</p></section>`;
 }
 
 function businessSplit(t) {
-  if (t.net <= 0) return `<section class="block"><h2>Three jars</h2>
+  if (t.net <= 0) return `<section class="block"><h2>How to split it</h2>
     <p class="muted">Once the business makes a profit this month, you'll see a suggested way to split it here.</p></section>`;
-  const rows = [['Tax', .3, '#7D5BA6'], ['Pay you', .5, KEPT], ['Business', .2, '#3FA796']];
-  return `<section class="block"><h2>Three jars</h2>
-    <p class="muted">A common way to split ${money(t.net)} of profit: some put aside for tax, most paid to you, the rest kept in the business.</p>
-    ${shelfOfJars(rows.map(([n, s, c]) => ({ name: n, fill: s / .5 * .85, target: null, color: c, line1: money(t.net * s), line2: `${s * 100}%` })))}
+  const rows = [['Set aside for tax', .3], ['Pay yourself', .5], ['Keep in the business', .2]];
+  return `<section class="block"><h2>How to split it</h2>
+    <p class="muted">A common way to split ${money(t.net)} of profit.</p>
+    <ul class="split card">${rows.map(([n, s]) => `<li class="split-row"><div class="row"><strong>${n}</strong><span class="num">${money(t.net * s)}</span></div>
+      <div class="meter"><div class="meter-fill" style="width:${s * 100}%"></div></div></li>`).join('')}</ul>
     <p class="fine">General guidance, not personal financial advice. How much tax you owe depends on where you live, so check with an accountant.</p></section>`;
 }
 
@@ -300,7 +334,7 @@ function typeView(p, list, type) {
   return `<section class="block"><h2>${word} in ${monthName(ui.month, { month: 'long' })}</h2>
       <p class="big num">${money(total)}</p>
       ${sub.length ? barList(byCategory(sub), colorOf) : `<p class="muted">No ${word.toLowerCase()} logged this month.</p>`}</section>
-    <section class="block"><h2>All ${word.toLowerCase()}</h2><div class="sheet-card">${entryList(p, sub)}</div></section>`;
+    <section class="block"><h2>All ${word.toLowerCase()}</h2><div class="card">${entryList(p, sub)}</div></section>`;
 }
 
 /* ---------- sheets ---------- */
@@ -413,7 +447,15 @@ function addBusinessSheet() {
 function settingsSheet() {
   const p = profile();
   const currencies = ['GBP', 'USD', 'EUR', 'CAD', 'AUD', 'NZD', 'INR', 'ZAR'];
+  const ch = charOf();
   openSheet(`<h2>Settings</h2>
+    <div class="field">Character</div>
+    <div class="chips">${Object.entries(CHARACTERS).map(([k, c]) => `<button data-char="${k}" aria-pressed="${k === state.character}">${c.name}</button>`).join('')}
+      <span class="soon">More coming soon</span></div>
+    <div class="field">Colours</div>
+    <div class="presets">${Object.entries(ch.presets).map(([k, t]) => `
+      <button data-preset="${k}" aria-pressed="${k === state.preset}" style="background:${t.bg};color:${t.ink}">
+        <span class="swatches"><i style="background:${t.body}"></i><i style="background:${t.accent}"></i><i style="background:${t.surface}"></i></span>${t.name}</button>`).join('')}</div>
     <label class="field">Currency<select id="cur">${currencies.map(c => `<option ${c === state.currency ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
     <button class="btn secondary" id="imp">Import from bank</button>
     <button class="btn secondary" id="exp">Download a backup (CSV)</button>
@@ -421,6 +463,12 @@ function settingsSheet() {
     <button class="btn danger" id="wipe">Delete all data</button>
     <p class="fine">Everything stays on this device. Nothing is sent anywhere.</p>`, root => {
     root.querySelector('#cur').onchange = e => { state.currency = e.target.value; save(); render(); };
+    root.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {
+      state.preset = b.dataset.preset; save(); render(); settingsSheet();
+    });
+    root.querySelectorAll('[data-char]').forEach(b => b.onclick = () => {
+      state.character = b.dataset.char; state.preset = Object.keys(charOf().presets)[0]; save(); render(); settingsSheet();
+    });
     root.querySelector('#imp').onclick = importSheet;
     root.querySelector('#exp').onclick = exportCsv;
     const rm = root.querySelector('#rmPage');
