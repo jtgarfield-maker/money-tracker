@@ -43,17 +43,22 @@ function newProfile(name, kind) {
 }
 
 /* ---------- state ---------- */
-const KEY = 'ledger.v1';
+const KEY = 'ledger.v1'; // kept from the first version so nobody loses their data
+// Settings every saved state should have; older saves get these filled in.
+const STATE_DEFAULTS = () => ({
+  character: 'pig', preset: 'mint', pigName: 'Trotter', sound: true,
+  hat: null, unlocked: [], logDays: [], lastCat: {}, onboarded: false, lastBackup: null, usualIncome: 0,
+});
 let state = load();
 const ui = { tab: 'overview', month: monthKey(new Date()) };
 
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && s.profiles && s.profiles.length) return { character: 'pig', preset: 'mint', ...s };
+    if (s && s.profiles && s.profiles.length) return { ...STATE_DEFAULTS(), ...s };
   } catch (e) { /* fall through to a fresh start */ }
   const p = newProfile('Personal', 'personal');
-  return { currency: guessCurrency(), profiles: [p], active: p.id, entries: [], hintDismissed: false, character: 'pig', preset: 'mint' };
+  return { ...STATE_DEFAULTS(), currency: guessCurrency(), profiles: [p], active: p.id, entries: [], hintDismissed: false };
 }
 function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
 
@@ -137,9 +142,8 @@ function catColor(p, name) {
 }
 
 /* ---------- the pig ---------- */
-// Front-on piggy bank. mood: great | ok | worried | broke | asleep
-// The richer the month, the chubbier the pig.
-function pigSVG(mood, label = '') {
+// Front-on piggy bank. mood: great | ok | worried | broke | asleep. hat: an id from HATS, or null.
+function pigSVG(mood, label = '', hat = null) {
   const S = 'var(--pig-ink)';
   const rx = 88;
   const eye = (x, kind) => ({
@@ -191,7 +195,7 @@ function pigSVG(mood, label = '') {
       <ellipse cx="166" cy="134" rx="12" ry="7" fill="var(--dark)" opacity=".75"/>
       <ellipse cx="120" cy="132" rx="30" ry="21" fill="var(--dark)" stroke="${S}" stroke-width="4"/>
       <ellipse cx="110" cy="132" rx="4" ry="7" fill="${S}"/><ellipse cx="130" cy="132" rx="4" ry="7" fill="${S}"/>
-      ${face}${extras}
+      ${face}${extras}${hat ? hatSVG(hat) : ''}
     </g></svg>`;
 }
 
@@ -316,31 +320,44 @@ function render() {
 }
 
 const MOOD_WORDS = {
-  great: 'Feeling rich', ok: 'Doing fine', worried: 'Getting a bit thin', broke: 'Cracked', asleep: 'Fast asleep',
+  great: 'is feeling rich', ok: 'is doing fine', worried: 'is getting a bit thin', broke: 'is cracked', asleep: 'is fast asleep',
 };
+const MOOD_RANK = { asleep: 0, broke: 1, worried: 2, ok: 3, great: 4 };
+ui.shown = {}; // last number shown per page+month, so the headline can count from it
 
 function renderHero(list, t, prev) {
   const hero = document.getElementById('hero');
   const mood = moodFor(t, list.length);
-  let headline, sub;
+  const pig = esc(state.pigName || 'Your pig');
+  let pre, value, post, sub;
   const last = monthName(shiftMonth(ui.month, -1), { month: 'long' });
   const vsLast = (prev.inc || prev.out) && list.length
     ? (t.net === prev.net ? ` Same as ${last}.` : ` ${money(Math.abs(t.net - prev.net))} ${t.net > prev.net ? 'better' : 'worse'} than ${last}.`) : '';
-  if (!list.length) { headline = 'Nothing in yet'; sub = 'Feed your pig: add the money that comes in, then what goes out.'; }
-  else if (!t.inc) { headline = `${money(t.out)} out`; sub = 'Nothing has come in yet this month.'; }
-  else if (t.net < 0) { headline = `${money(-t.net)} over`; sub = `You spent more than the ${money(t.inc)} that came in.${vsLast}`; }
-  else { headline = `You kept ${money(t.net)}`; sub = `of the ${money(t.inc)} that came in.${vsLast}`; }
+  if (!list.length) { pre = 'Nothing in yet'; value = null; sub = `Feed ${pig}: add the money that comes in, then what goes out.`; }
+  else if (!t.inc) { pre = ''; value = t.out; post = ' out'; sub = 'Nothing has come in yet this month.'; }
+  else if (t.net < 0) { pre = ''; value = -t.net; post = ' over'; sub = `You spent more than the ${money(t.inc)} that came in.${vsLast}`; }
+  else { pre = 'You kept '; value = t.net; post = ''; sub = `of the ${money(t.inc)} that came in.${vsLast}`; }
+
+  const key = state.active + ui.month;
+  const from = ui.shown[key] ?? value;
+  ui.shown[key] = value;
+  const streak = streakDays();
 
   hero.className = 'hero mood-' + mood;
   hero.innerHTML = `
-    <div class="pig-stage">${charOf().draw(mood, `${MOOD_WORDS[mood]}. Money in ${money(t.inc)}, money out ${money(t.out)}`)}
-      <span class="mood-tag">${MOOD_WORDS[mood]}</span></div>
-    <h2 class="headline num">${headline}</h2>
+    <div class="pig-stage" role="button" tabindex="0" aria-label="Poke ${pig}">
+      ${charOf().draw(mood, `${pig} ${MOOD_WORDS[mood]}. Money in ${money(t.inc)}, money out ${money(t.out)}`, state.hat)}
+      <span class="mood-tag">${pig} ${MOOD_WORDS[mood]}</span>
+      ${streak >= 2 ? `<span class="streak" title="Days in a row you've added something">${FLAME}${streak}</span>` : ''}
+      <div class="bubble" id="bubble" role="status" aria-live="polite"></div>
+    </div>
+    <h2 class="headline num">${value == null ? pre : `${pre}<span class="count" data-from="${from}" data-to="${value}">${money(from)}</span>${post}`}</h2>
     <p class="hero-sub">${sub}</p>
     <div class="inout num">
       <div><span>Money in</span><strong>${money(t.inc)}</strong></div>
       <div><span>Money out</span><strong>${money(t.out)}</strong></div>
     </div>`;
+  countUp(hero.querySelector('.count'));
 }
 
 function barList(rows, colorOf) {
@@ -373,14 +390,14 @@ function splitRow({ name, actual, target, bad, note }) {
 
 function overview(p, list, t) {
   const out = list.filter(e => e.type === 'out');
-  let html = `<section class="block"><h2>Where your money goes</h2>
+  let html = `<section class="block"><h2>Where it all went</h2>
     ${out.length ? barList(byCategory(out), n => catColor(p, n)) : '<p class="muted">Add some spending to see this.</p>'}</section>`;
   html += p.kind === 'business' ? businessSplit(t) : personalSplit(p, list, t);
 
   const allNet = totals(entriesFor(p.id)).net;
   if (p.goal > 0) {
     const saved = Math.max(0, allNet), frac = Math.min(1, saved / p.goal);
-    html += `<section class="block"><h2>Savings goal</h2>
+    html += `<section class="block"><h2>Saving up</h2>
       <div class="goal">
         ${coinJarSVG(frac, `Saved ${Math.round(frac * 100)}% of your goal`)}
         <div><p class="big num">${Math.round(frac * 100)}%</p>
@@ -388,23 +405,24 @@ function overview(p, list, t) {
         <button class="link" data-goal>Change goal</button></div>
       </div></section>`;
   } else {
-    html += `<section class="block"><h2>Savings goal</h2>
+    html += `<section class="block"><h2>Saving up</h2>
       <div class="goal">${coinJarSVG(0, 'Empty savings jar')}
         <div><p class="muted">Pick something to save up for and this jar fills with coins as you get closer.</p>
         <button class="link" data-goal>Set a goal</button></div></div></section>`;
   }
   html += `<section class="block"><h2>Latest</h2><div class="card">${entryList(p, list, 5)}</div></section>`;
+  if (backupDue()) html = backupCard() + html;
   return html;
 }
 
 function personalSplit(p, list, t) {
-  if (!t.inc) return `<section class="block"><h2>How to split it</h2>
+  if (!t.inc) return `<section class="block"><h2>${esc(state.pigName)}'s split</h2>
     <p class="muted">Add what came in this month and you'll see how the 50/30/20 rule would split it.</p></section>`;
   const needSet = new Set(p.spend.filter(c => c.need).map(c => c.n));
   let needs = 0, wants = 0;
   for (const e of list) if (e.type === 'out') needSet.has(e.cat) ? needs += e.amount : wants += e.amount;
   const kept = Math.max(0, t.net);
-  return `<section class="block"><h2>How to split it</h2>
+  return `<section class="block"><h2>${esc(state.pigName)}'s split</h2>
     <p class="muted">The 50/30/20 rule: half of what comes in for needs, up to a third for wants, a fifth saved.</p>
     <ul class="split card">
       ${splitRow({ name: 'Needs', actual: needs, target: t.inc * .5, bad: needs > t.inc * .5, note: 'Rent, food, bills, travel' })}
@@ -415,10 +433,10 @@ function personalSplit(p, list, t) {
 }
 
 function businessSplit(t) {
-  if (t.net <= 0) return `<section class="block"><h2>How to split it</h2>
+  if (t.net <= 0) return `<section class="block"><h2>${esc(state.pigName)}'s split</h2>
     <p class="muted">Once the business makes a profit this month, you'll see a suggested way to split it here.</p></section>`;
   const rows = [['Set aside for tax', .3], ['Pay yourself', .5], ['Keep in the business', .2]];
-  return `<section class="block"><h2>How to split it</h2>
+  return `<section class="block"><h2>${esc(state.pigName)}'s split</h2>
     <p class="muted">A common way to split ${money(t.net)} of profit.</p>
     <ul class="split card">${rows.map(([n, s]) => `<li class="split-row"><div class="row"><strong>${n}</strong><span class="num">${money(t.net * s)}</span></div>
       <div class="meter"><div class="meter-fill" style="width:${s * 100}%"></div></div></li>`).join('')}</ul>
@@ -449,12 +467,17 @@ sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); })
 
 function entrySheet(existing) {
   const p = profile();
-  const d = existing ? { ...existing } : { type: 'out', amount: '', cat: '', note: '', date: today() };
+  const d = existing ? { ...existing } : { type: 'out', amount: '', cat: state.lastCat[p.id + 'out'] || '', note: '', date: today() };
   const draw = () => {
     const cats = d.type === 'in' ? p.income : p.spend.map(c => c.n);
+    if (!cats.includes(d.cat)) d.cat = state.lastCat[p.id + d.type] || '';
     if (!cats.includes(d.cat)) d.cat = '';
+    const quick = existing ? [] : quickPicks(p);
     openSheet(`
       <h2>${existing ? 'Edit entry' : 'Add entry'}</h2>
+      ${quick.length ? `<div class="field">Quick add</div>
+        <div class="chips quick">${quick.map((q, i) => `<button data-quick="${i}" class="${q.type}">
+          <span>${esc(q.note || q.cat)}</span><strong class="num">${q.type === 'in' ? '+' : ''}${money(q.amount)}</strong></button>`).join('')}</div>` : ''}
       <div class="seg" role="group" aria-label="Type">
         <button data-type="out" aria-pressed="${d.type === 'out'}">Spending</button>
         <button data-type="in" aria-pressed="${d.type === 'in'}">Income</button>
@@ -476,6 +499,10 @@ function entrySheet(existing) {
         d.amount = amt.value; d.note = root.querySelector('#note').value; d.date = root.querySelector('#date').value;
       };
       if (!existing) setTimeout(() => amt.focus(), 50);
+      root.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => {
+        const q = quick[+b.dataset.quick];
+        addEntry({ id: uid(), pid: p.id, type: q.type, amount: q.amount, cat: q.cat, note: q.note, date: today() });
+      });
       root.querySelectorAll('[data-type]').forEach(b => b.onclick = () => { sync(); d.type = b.dataset.type; draw(); });
       root.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { sync(); d.cat = b.dataset.cat; draw(); });
       root.querySelector('[data-newcat]').onclick = () => {
@@ -495,11 +522,10 @@ function entrySheet(existing) {
         if (!amount || amount <= 0) { toast('Enter an amount above zero'); amt.focus(); return; }
         if (!d.cat) { toast('Pick a category'); return; }
         const rec = { id: existing ? existing.id : uid(), pid: p.id, type: d.type, amount, cat: d.cat, note: d.note.trim(), date: d.date || today() };
-        if (existing) state.entries[state.entries.findIndex(e => e.id === existing.id)] = { ...existing, ...rec };
-        else state.entries.push(rec);
-        save(); ui.month = rec.date.slice(0, 7); closeSheet();
-        toast(existing ? 'Changes saved' : 'Entry added');
-        if (!existing) coinAnimation(rec.type, coinsFor(rec.amount, totals(entriesFor(p.id, ui.month)).inc));
+        if (existing) {
+          state.entries[state.entries.findIndex(e => e.id === existing.id)] = { ...existing, ...rec };
+          save(); ui.month = rec.date.slice(0, 7); closeSheet(); toast('Changes saved');
+        } else addEntry(rec);
       };
       const del = root.querySelector('#delEntry');
       if (del) del.onclick = () => {
@@ -523,7 +549,7 @@ function goalSheet() {
     root.querySelector('#saveGoal').onclick = () => {
       const v = parseFloat(root.querySelector('#goal').value.replace(/[^0-9.]/g, ''));
       if (!v || v <= 0) { toast('Enter a goal above zero'); return; }
-      p.goal = v; save(); closeSheet(); toast('Goal saved');
+      p.goal = v; save(); closeSheet(); toast('Goal saved'); checkUnlocks();
     };
     const c = root.querySelector('#clearGoal');
     if (c) c.onclick = () => { p.goal = 0; save(); closeSheet(); toast('Goal removed'); };
@@ -549,6 +575,10 @@ function settingsSheet() {
   const currencies = ['GBP', 'USD', 'EUR', 'CAD', 'AUD', 'NZD', 'INR', 'ZAR'];
   const ch = charOf();
   openSheet(`<h2>Settings</h2>
+    <label class="field">Your pig's name<input id="pigName" value="${esc(state.pigName)}" maxlength="20" autocomplete="off"></label>
+    <div class="field">${esc(state.pigName)}'s hats</div>
+    ${wardrobeHTML()}
+    <label class="toggle"><input type="checkbox" id="snd" ${state.sound ? 'checked' : ''}> Sounds</label>
     <div class="field">Character</div>
     <div class="chips">${Object.entries(CHARACTERS).map(([k, c]) => `<button data-char="${k}" aria-pressed="${k === state.character}">${c.name}</button>`).join('')}
       <span class="soon">More coming soon</span></div>
@@ -559,10 +589,24 @@ function settingsSheet() {
     <label class="field">Currency<select id="cur">${currencies.map(c => `<option ${c === state.currency ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
     <button class="btn secondary" id="imp">Import from bank</button>
     <button class="btn secondary" id="exp">Download a backup (CSV)</button>
+    <label class="btn secondary" style="text-align:center">Restore from a backup<input type="file" id="restore" accept=".csv,text/csv" hidden></label>
     ${p.kind === 'business' ? '<button class="btn danger" id="rmPage">Delete this business page</button>' : ''}
     <button class="btn danger" id="wipe">Delete all data</button>
     <p class="fine">Everything stays on this device. Nothing is sent anywhere.</p>`, root => {
     root.querySelector('#cur').onchange = e => { state.currency = e.target.value; save(); render(); };
+    root.querySelector('#pigName').onchange = e => {
+      state.pigName = e.target.value.trim().slice(0, 20) || 'Trotter'; save(); render(); settingsSheet();
+    };
+    root.querySelector('#snd').onchange = e => { state.sound = e.target.checked; save(); if (state.sound) Sound.oink(); };
+    root.querySelectorAll('[data-hat]').forEach(b => b.onclick = () => {
+      const h = b.dataset.hat;
+      if (!state.unlocked.includes(h)) { toast(HATS[h].how); return; }
+      state.hat = state.hat === h ? null : h; save(); render(); settingsSheet();
+      if (state.hat) Sound.pop();
+    });
+    root.querySelector('#restore').onchange = async e => {
+      const f = e.target.files[0]; if (f) restoreBackup(await f.text());
+    };
     root.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {
       state.preset = b.dataset.preset; save(); render(); settingsSheet();
     });
@@ -710,8 +754,9 @@ function exportCsv() {
     .map(e => [names[e.pid], e.date, e.type === 'in' ? 'Income' : 'Spending', e.cat, e.amount.toFixed(2), e.note].map(q).join(','))];
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
-  a.download = `ledger-backup-${today()}.csv`;
+  a.download = `ploink-backup-${today()}.csv`;
   a.click();
+  state.lastBackup = today(); save();
 }
 
 /* ---------- events ---------- */
@@ -730,6 +775,13 @@ document.getElementById('view').addEventListener('click', e => {
   const ed = e.target.closest('[data-edit]');
   if (ed) return entrySheet(state.entries.find(x => x.id === ed.dataset.edit));
   if (e.target.closest('[data-goal]')) goalSheet();
+  if (e.target.closest('[data-backup]')) { exportCsv(); render(); toast('Backup downloaded'); }
+  if (e.target.closest('[data-backup-later]')) { state.lastBackup = today(); save(); render(); }
+});
+// Poke the pig
+document.getElementById('hero').addEventListener('click', e => { if (e.target.closest('.pig-stage')) pokePig(); });
+document.getElementById('hero').addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.pig-stage')) { e.preventDefault(); pokePig(); }
 });
 // The coin button sinks while held, then flips as the sheet opens.
 const addBtn = document.getElementById('addBtn');
@@ -759,3 +811,4 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 }
 
 render();
+startUp();
