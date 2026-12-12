@@ -143,20 +143,25 @@ h1, h2, .headline, .big { font-family: var(--display); }
 @keyframes coin-flip { 0% { transform: scale(.88); } 60% { transform: scale(1.08) rotateY(180deg); } 100% { transform: scale(1) rotateY(360deg); } }
 
 /* coins going in and out of the pig */
-.flying-coin { position: absolute; left: 50%; top: 19%; width: 13%; margin-left: -6.5%; pointer-events: none; z-index: 2; opacity: 0; }
-.flying-coin.in { animation: coin-in .75s cubic-bezier(.45,0,.75,.4) forwards; }
-.flying-coin.out { animation: coin-out .9s cubic-bezier(.2,.6,.4,1) forwards; }
+/* The slot sits 20% down the pig picture. This frame ends exactly there, so a coin
+   sliding below its bottom edge looks like it drops into the slot. */
+.slot-clip { position: absolute; left: -40%; right: -40%; top: -70%; height: 90.5%; overflow: hidden; pointer-events: none; z-index: 2; }
+.flying-coin { position: absolute; left: 50%; bottom: 0; width: 7%; margin-left: -3.5%; opacity: 0; }
+.flying-coin svg { display: block; width: 100%; height: auto; }
+.flying-coin.in { animation: coin-in .8s cubic-bezier(.5,0,.8,.5) forwards; }
+.flying-coin.out { animation: coin-out .95s cubic-bezier(.2,.6,.4,1) forwards; }
 @keyframes coin-in {
-  0% { transform: translate(var(--dx), -170px) rotateY(0); opacity: 0; }
-  12% { opacity: 1; }
-  85% { transform: translate(0, -4px) rotateY(540deg) scale(1); opacity: 1; }
-  100% { transform: translate(0, 6px) rotateY(600deg) scale(.2, .5); opacity: 0; }
+  0% { transform: translate(var(--dx), -420%) rotateY(0deg); opacity: 0; }
+  15% { opacity: 1; }
+  65% { transform: translate(0, -110%) rotateY(300deg); opacity: 1; }
+  80% { transform: translate(0, -40%) rotateY(450deg) scaleX(.45); opacity: 1; }
+  100% { transform: translate(0, 115%) rotateY(450deg) scaleX(.3); opacity: 1; }
 }
 @keyframes coin-out {
-  0% { transform: translate(0, 6px) scale(.3); opacity: 0; }
-  15% { opacity: 1; }
-  40% { transform: translate(calc(var(--dx) * .5), -70px) rotate(90deg) scale(1); opacity: 1; }
-  100% { transform: translate(var(--dx), 140px) rotate(320deg) scale(.9); opacity: 0; }
+  0% { transform: translate(0, 115%) scaleX(.3); opacity: 1; }
+  25% { transform: translate(0, -60%) scaleX(.6); opacity: 1; }
+  60% { transform: translate(calc(var(--dx) * .6), -300%) rotate(160deg); opacity: 1; }
+  100% { transform: translate(var(--dx), -120%) rotate(320deg); opacity: 0; }
 }
 .pig-stage.gulp .pig { animation: gulp .35s ease-out var(--gulp-delay, 0s) 1; }
 .pig-stage.shake .pig { animation: pig-shake .5s ease-in-out; }

@@ -1,8 +1,8 @@
 // Keeps the app working offline once it has been opened.
 // Online: always ask the server for the newest files (skipping the phone's own cache).
 // Offline: fall back to the last copy saved here.
-const CACHE = 'ledger-v6';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'ledger-v7';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();

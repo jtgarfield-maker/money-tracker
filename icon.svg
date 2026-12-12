@@ -1,6 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0E3B2B"/>
-  <circle cx="256" cy="256" r="150" fill="none" stroke="#8FE0B5" stroke-width="6" opacity=".35"/>
-  <circle cx="256" cy="256" r="120" fill="none" stroke="#8FE0B5" stroke-width="6" opacity=".35"/>
-  <path d="M176 300 L236 236 L276 270 L344 196" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="512" height="512" fill="#BFE8D3"/>
+  <circle cx="256" cy="262" r="214" fill="#E4F4EC"/>
+  <g transform="translate(46 78) scale(1.75)">
+    <ellipse cx="120" cy="210" rx="74" ry="7" fill="#2A1A22" opacity=".12"/>
+    <path d="M202 126c22-4 24 18 10 18-10 0-8-14 2-12" fill="none" stroke="#2A1A22" stroke-width="5" stroke-linecap="round"/>
+    <rect x="65.44" y="168" width="26" height="34" rx="10" fill="#F07C9C" stroke="#2A1A22" stroke-width="4"/>
+    <rect x="148.56" y="168" width="26" height="34" rx="10" fill="#F07C9C" stroke="#2A1A22" stroke-width="4"/>
+    <ellipse cx="120" cy="116" rx="88" ry="80" fill="#FFA3BC" stroke="#2A1A22" stroke-width="4"/>
+    <rect x="86" y="176" width="26" height="30" rx="10" fill="#FFA3BC" stroke="#2A1A22" stroke-width="4"/>
+    <rect x="128" y="176" width="26" height="30" rx="10" fill="#FFA3BC" stroke="#2A1A22" stroke-width="4"/>
+    <path d="M66 56Q52 18 96 38" fill="#FFA3BC" stroke="#2A1A22" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M174 56Q188 18 144 38" fill="#FFA3BC" stroke="#2A1A22" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M72 50Q66 30 88 40" fill="#F07C9C"/><path d="M168 50Q174 30 152 40" fill="#F07C9C"/>
+    <rect x="100" y="40" width="40" height="9" rx="4.5" fill="#2A1A22"/>
+    <path d="M54 98q6-28 34-44" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".5"/>
+    <ellipse cx="74" cy="134" rx="12" ry="7" fill="#F07C9C" opacity=".75"/>
+    <ellipse cx="166" cy="134" rx="12" ry="7" fill="#F07C9C" opacity=".75"/>
+    <ellipse cx="120" cy="132" rx="30" ry="21" fill="#F07C9C" stroke="#2A1A22" stroke-width="4"/>
+    <ellipse cx="110" cy="132" rx="4" ry="7" fill="#2A1A22"/><ellipse cx="130" cy="132" rx="4" ry="7" fill="#2A1A22"/>
+    <path d="M82 104q10-12 20 0" fill="none" stroke="#2A1A22" stroke-width="5" stroke-linecap="round"/>
+    <path d="M138 104q10-12 20 0" fill="none" stroke="#2A1A22" stroke-width="5" stroke-linecap="round"/>
+    <path d="M104 160q16 16 32 0z" fill="#fff" stroke="#2A1A22" stroke-width="4.5" stroke-linejoin="round"/>
+    <!-- one coin about to drop into the slot -->
+    <ellipse cx="120" cy="16" rx="9" ry="16" fill="#FFD43B" stroke="#2A1A22" stroke-width="3.5"/>
+    <path d="M117 6v20" stroke="#D9A21B" stroke-width="3" stroke-linecap="round"/>
+    <path d="M50 40l4-10 4 10 10 4-10 4-4 10-4-10-10-4z M184 30l3-7 3 7 7 3-7 3-3 7-3-7-7-3z" fill="#FFD43B" stroke="#2A1A22" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
 </svg>

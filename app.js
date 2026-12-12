@@ -163,9 +163,7 @@ function pigSVG(mood, label = '') {
       `<ellipse cx="120" cy="164" rx="6" ry="5" fill="${S}"/>`,
   }[mood];
   const extras = {
-    great: `<g class="coins"><circle cx="108" cy="22" r="12" fill="#FFD43B" stroke="${S}" stroke-width="3.5"/>
-      <circle cx="134" cy="10" r="12" fill="#FFD43B" stroke="${S}" stroke-width="3.5"/>
-      <path d="M62 30l4-10 4 10 10 4-10 4-4 10-4-10-10-4z M178 22l3-7 3 7 7 3-7 3-3 7-3-7-7-3z" fill="#FFD43B"/></g>`,
+    great: `<g class="coins"><path d="M50 40l4-10 4 10 10 4-10 4-4 10-4-10-10-4z M184 30l3-7 3 7 7 3-7 3-3 7-3-7-7-3z M196 64l2-5 2 5 5 2-5 2-2 5-2-5-5-2z" fill="#FFD43B" stroke="${S}" stroke-width="1.5" stroke-linejoin="round"/></g>`,
     ok: '',
     worried: `<path class="sweat" d="M188 52c6 10 9 15 9 19a9 9 0 0 1-18 0c0-4 3-9 9-19z" fill="#6EC3F4" stroke="${S}" stroke-width="3"/>`,
     broke: `<path d="M74 60l12 20-10 14 14 16" fill="none" stroke="${S}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
@@ -198,26 +196,49 @@ function pigSVG(mood, label = '') {
 }
 
 /* ---------- coin jar (savings goal) ---------- */
-// Up to 24 coins stack in the jar as the goal fills.
+// A glowing glass jar with a golden lid. Up to 32 coins pile up in a loose heap as the goal fills.
 function coinJarSVG(frac, label) {
   const S = 'var(--pig-ink)';
-  const n = Math.round(Math.max(0, Math.min(1, frac)) * 24);
-  let coins = '';
-  for (let i = 0; i < n; i++) {
-    const row = Math.floor(i / 4), col = i % 4;
-    const x = 50 + col * 32 + (row % 2 ? 14 : 0);
-    const y = 214 - row * 24;
-    coins += `<g><ellipse cx="${x}" cy="${y + 4}" rx="17" ry="8" fill="#D9A21B" stroke="${S}" stroke-width="2.5"/>
-      <ellipse cx="${x}" cy="${y}" rx="17" ry="8" fill="#FFD43B" stroke="${S}" stroke-width="2.5"/></g>`;
+  const n = Math.round(Math.max(0, Math.min(1, frac)) * 32);
+  // a fixed pseudo-random sequence, so the heap looks the same every time
+  const rnd = i => { const x = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return x - Math.floor(x); };
+  const spots = [];
+  for (let i = 0; i < 32; i++) {
+    const row = Math.floor(i / 4), slot = [1, 2, 0, 3][i % 4]; // fill each row from the middle out
+    spots.push({
+      x: 46 + slot * 36 + (row % 2 ? 9 : -5) + (rnd(i) - .5) * 12,
+      y: 220 - row * 21 + (rnd(i + 50) - .5) * 7 + Math.abs(slot - 1.5) * 4,
+      a: (rnd(i + 100) - .5) * 50,
+      ry: 8 + rnd(i + 150) * 11,
+    });
   }
-  const body = 'M50 40H150Q160 40 160 52V58Q180 66 180 92V210Q180 240 150 240H50Q20 240 20 210V92Q20 66 40 58V52Q40 40 50 40Z';
-  return `<svg class="coin-jar" viewBox="0 0 200 250" role="img" aria-label="${esc(label)}">
-    <defs><clipPath id="cj"><path d="${body}"/></clipPath></defs>
-    <path d="${body}" fill="var(--surface)" opacity=".7"/>
-    <g clip-path="url(#cj)">${coins}</g>
-    <path d="M36 104V196" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".6"/>
+  const coins = spots.slice(0, n).map(c => `
+    <g transform="rotate(${c.a.toFixed(1)} ${c.x.toFixed(1)} ${c.y.toFixed(1)})">
+      <ellipse cx="${c.x.toFixed(1)}" cy="${(c.y + 3.5).toFixed(1)}" rx="22" ry="${c.ry.toFixed(1)}" fill="#D98A00" stroke="${S}" stroke-width="2"/>
+      <ellipse cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" rx="22" ry="${c.ry.toFixed(1)}" fill="url(#coinFace)" stroke="${S}" stroke-width="2"/>
+      <ellipse cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" rx="14.5" ry="${(c.ry * .62).toFixed(1)}" fill="none" stroke="#E9A400" stroke-width="2"/>
+      <path d="M${(c.x - 10).toFixed(1)} ${(c.y - c.ry * .35).toFixed(1)}q5-${(c.ry * .5).toFixed(1)} 12-${(c.ry * .55).toFixed(1)}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".85"/>
+    </g>`).join('');
+  const body = 'M56 46H144Q152 46 152 54V60Q178 70 178 100V212Q178 240 148 240H52Q22 240 22 212V100Q22 70 48 60V54Q48 46 56 46Z';
+  const glow = n ? `<ellipse cx="100" cy="${236 - Math.ceil(n / 4) * 11}" rx="80" ry="${30 + Math.ceil(n / 4) * 12}" fill="url(#jarGlow)"/>` : '';
+  return `<svg class="coin-jar" viewBox="0 0 200 256" role="img" aria-label="${esc(label)}">
+    <defs>
+      <clipPath id="cj"><path d="${body}"/></clipPath>
+      <radialGradient id="coinFace" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#FFF1A6"/><stop offset=".55" stop-color="#FFCF33"/><stop offset="1" stop-color="#F2A900"/></radialGradient>
+      <radialGradient id="jarGlow"><stop offset="0" stop-color="#FFD43B" stop-opacity=".55"/><stop offset="1" stop-color="#FFD43B" stop-opacity="0"/></radialGradient>
+      <linearGradient id="glass" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="#FFFBEA" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity=".8"/></linearGradient>
+      <linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset=".5" stop-color="#FFC21F"/><stop offset="1" stop-color="#D99200"/></linearGradient>
+    </defs>
+    <ellipse cx="100" cy="246" rx="74" ry="7" fill="${S}" opacity=".12"/>
+    <path d="${body}" fill="url(#glass)"/>
+    <g clip-path="url(#cj)">${glow}${coins}</g>
+    <path d="M38 104Q36 160 40 206" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity=".75"/>
+    <path d="M162 112V150" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/>
     <path d="${body}" fill="none" stroke="${S}" stroke-width="4"/>
-    <rect x="44" y="6" width="112" height="30" rx="8" fill="var(--dark)" stroke="${S}" stroke-width="4"/></svg>`;
+    <rect x="40" y="10" width="120" height="38" rx="10" fill="url(#lid)" stroke="${S}" stroke-width="4"/>
+    <path d="M56 18V40M70 18V40M84 18V40M98 18V40M112 18V40M126 18V40M140 18V40" stroke="#B87800" stroke-width="2.5" opacity=".55"/>
+    <path d="M50 20h100" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+  </svg>`;
 }
 
 /* ---------- coins going in and out ---------- */
@@ -233,16 +254,21 @@ function coinAnimation(type, n) {
   const stage = document.querySelector('.pig-stage');
   if (!stage || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   window.scrollTo({ top: 0, behavior: 'smooth' });
-  const gap = 140;
+  const gap = 160;
+  // A frame whose bottom edge is the coin slot: coins vanish below it, or rise out of it.
+  const clip = document.createElement('div');
+  clip.className = 'slot-clip';
+  stage.appendChild(clip);
+  let left = n;
   for (let i = 0; i < n; i++) {
     const c = document.createElement('div');
     c.className = 'flying-coin ' + type;
     c.innerHTML = COIN;
     const spread = n === 1 ? 0 : (i / (n - 1) - .5);
-    c.style.setProperty('--dx', (type === 'in' ? spread * 60 : spread * 220 + (i % 2 ? 30 : -30)) + 'px');
+    c.style.setProperty('--dx', (type === 'in' ? spread * 70 : spread * 200 + (i % 2 ? 24 : -24)) + 'px');
     c.style.animationDelay = (250 + i * gap) + 'ms';
-    stage.appendChild(c);
-    c.addEventListener('animationend', () => c.remove());
+    clip.appendChild(c);
+    c.addEventListener('animationend', () => { c.remove(); if (--left === 0) clip.remove(); });
   }
   // the pig gulps after the coins land, or shakes as they fly out
   const cls = type === 'in' ? 'gulp' : 'shake';
