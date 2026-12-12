@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E3EEF5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ledger">
+<title>Ledger</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="profiles" id="profiles" role="tablist" aria-label="Pages"></div>
+    <button class="icon-btn" id="settingsBtn" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm8.6-2.3.1-1.2-.1-1.2 2-1.6-2-3.4-2.4 1a8 8 0 0 0-2-1.2L15.9 3h-3.8l-.4 2.6a8 8 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6-.1 1.2.1 1.2-2 1.6 2 3.4 2.4-1a8 8 0 0 0 2 1.2l.4 2.6h3.8l.4-2.6a8 8 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6Z"/></svg>
+    </button>
+  </header>
+
+  <nav class="month" aria-label="Month">
+    <button class="icon-btn" id="prevMonth" aria-label="Previous month">‹</button>
+    <h1 id="monthLabel"></h1>
+    <button class="icon-btn" id="nextMonth" aria-label="Next month">›</button>
+  </nav>
+
+  <section class="hero" id="hero" aria-live="polite"></section>
+
+  <div class="import-hint" id="importHint" hidden>
+    <p>Typing every entry? You can import your bank statement instead.</p>
+    <div class="hint-actions">
+      <button class="link" id="hintImport">Import from bank</button>
+      <button class="link quiet" id="hintDismiss">Not now</button>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="View">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="in" aria-selected="false">Income</button>
+    <button role="tab" data-tab="out" aria-selected="false">Spending</button>
+  </div>
+
+  <main id="view"></main>
+
+  <button class="fab" id="addBtn" aria-label="Add entry">
+    <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>
+  </button>
+</div>
+
+<dialog id="sheet" class="sheet"><div id="sheetBody"></div></dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
