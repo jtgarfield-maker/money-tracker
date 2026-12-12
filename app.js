@@ -141,7 +141,7 @@ function catColor(p, name) {
 // The richer the month, the chubbier the pig.
 function pigSVG(mood, label = '') {
   const S = 'var(--pig-ink)';
-  const rx = { great: 94, ok: 86, worried: 78, broke: 76, asleep: 86 }[mood];
+  const rx = 88;
   const eye = (x, kind) => ({
     happy: `<path d="M${x - 10} ${104}q10-12 20 0" fill="none" stroke="${S}" stroke-width="5" stroke-linecap="round"/>`,
     open: `<circle cx="${x}" cy="102" r="8" fill="${S}"/><circle cx="${x + 2.5}" cy="98.5" r="2.8" fill="#fff"/>`,
@@ -218,6 +218,39 @@ function coinJarSVG(frac, label) {
     <path d="M36 104V196" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".6"/>
     <path d="${body}" fill="none" stroke="${S}" stroke-width="4"/>
     <rect x="44" y="6" width="112" height="30" rx="8" fill="var(--dark)" stroke="${S}" stroke-width="4"/></svg>`;
+}
+
+/* ---------- coins going in and out ---------- */
+// 1 to 5 coins, by how big the entry is compared with this month's income.
+function coinsFor(amount, monthIncome) {
+  const ref = monthIncome > 0 ? monthIncome : 1000;
+  const share = amount / ref;
+  return share < .02 ? 1 : share < .06 ? 2 : share < .15 ? 3 : share < .35 ? 4 : 5;
+}
+const COIN = '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#FFD43B" stroke="#2A1A22" stroke-width="2.5"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="#D9A21B" stroke-width="2.5"/></svg>';
+
+function coinAnimation(type, n) {
+  const stage = document.querySelector('.pig-stage');
+  if (!stage || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  const gap = 140;
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('div');
+    c.className = 'flying-coin ' + type;
+    c.innerHTML = COIN;
+    const spread = n === 1 ? 0 : (i / (n - 1) - .5);
+    c.style.setProperty('--dx', (type === 'in' ? spread * 60 : spread * 220 + (i % 2 ? 30 : -30)) + 'px');
+    c.style.animationDelay = (250 + i * gap) + 'ms';
+    stage.appendChild(c);
+    c.addEventListener('animationend', () => c.remove());
+  }
+  // the pig gulps after the coins land, or shakes as they fly out
+  const cls = type === 'in' ? 'gulp' : 'shake';
+  stage.style.setProperty('--gulp-delay', (250 + (n - 1) * gap + 600) + 'ms');
+  stage.classList.remove('gulp', 'shake');
+  void stage.offsetWidth;
+  stage.classList.add(cls);
+  setTimeout(() => stage.classList.remove(cls), 250 + n * gap + 1200);
 }
 
 function moodFor(t, count) {
@@ -440,6 +473,7 @@ function entrySheet(existing) {
         else state.entries.push(rec);
         save(); ui.month = rec.date.slice(0, 7); closeSheet();
         toast(existing ? 'Changes saved' : 'Entry added');
+        if (!existing) coinAnimation(rec.type, coinsFor(rec.amount, totals(entriesFor(p.id, ui.month)).inc));
       };
       const del = root.querySelector('#delEntry');
       if (del) del.onclick = () => {
@@ -671,7 +705,15 @@ document.getElementById('view').addEventListener('click', e => {
   if (ed) return entrySheet(state.entries.find(x => x.id === ed.dataset.edit));
   if (e.target.closest('[data-goal]')) goalSheet();
 });
-document.getElementById('addBtn').onclick = () => entrySheet();
+// The coin button sinks while held, then flips as the sheet opens.
+const addBtn = document.getElementById('addBtn');
+addBtn.addEventListener('pointerdown', () => addBtn.classList.add('pressed'));
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => addBtn.addEventListener(ev, () => addBtn.classList.remove('pressed')));
+addBtn.onclick = () => {
+  addBtn.classList.remove('flip'); void addBtn.offsetWidth; addBtn.classList.add('flip');
+  setTimeout(() => entrySheet(), 180);
+};
+addBtn.addEventListener('animationend', () => addBtn.classList.remove('flip'));
 document.getElementById('settingsBtn').onclick = settingsSheet;
 document.getElementById('hintImport').onclick = importSheet;
 document.getElementById('hintDismiss').onclick = () => { state.hintDismissed = true; save(); render(); };
